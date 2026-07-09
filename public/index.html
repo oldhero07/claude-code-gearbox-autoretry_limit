@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code Gearbox & Controller</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f0f16;
+            --panel-color: rgba(24, 24, 37, 0.7);
+            --border-color: #2b2b3a;
+            --text-color: #cdd6f4;
+            --subtext-color: #7f849c;
+            
+            --color-haiku: #a6e3a1;   /* 1st - Green */
+            --color-sonnet: #89b4fa;  /* 2nd - Blue */
+            --color-opus: #fab387;    /* 3rd - Orange */
+            --color-fable: #f38ba8;   /* 4th - Red */
+            --color-default: #cba6f7; /* R - Purple */
+            --color-accent: #f5c2e7;  /* Pink */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at center, #1b1b2f 0%, var(--bg-color) 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        .dashboard {
+            background: var(--panel-color);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            width: 950px;
+            max-width: 100%;
+            padding: 30px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            display: grid;
+            grid-template-columns: 1.1fr 1.3fr;
+            gap: 30px;
+            position: relative;
+        }
+
+        .dashboard::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(135deg, var(--color-sonnet), var(--color-accent));
+            z-index: -1;
+            border-radius: 26px;
+            opacity: 0.15;
+            filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 25px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #cdd6f4 30%, #f5c2e7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--subtext-color);
+            margin-bottom: 15px;
+        }
+
+        .left-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .shifter-container {
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        /* SVG Stick Shifter Layout */
+        .shifter-gate {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin: 10px 0;
+        }
+
+        .gate-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.6;
+        }
+
+        .gear-label {
+            position: absolute;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--subtext-color);
+            cursor: pointer;
+            z-index: 3;
+            transition: all 0.3s;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .gear-label:hover {
+            color: #ffffff;
+            box-shadow: 0 0 10px var(--color-accent);
+        }
+
+        .gear-label.active {
+            border-color: currentColor;
+            box-shadow: 0 0 15px currentColor;
+            color: #ffffff;
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* Positions matching percentages */
+        .g-haiku   { top: 5%;   left: 15%;  color: var(--color-haiku); }
+        .g-sonnet  { bottom: 5%;left: 15%;  color: var(--color-sonnet); }
+        .g-opus    { top: 5%;   left: 45%;  color: var(--color-opus); }
+        .g-fable   { bottom: 5%;left: 45%;  color: var(--color-fable); }
+        .g-default { bottom: 5%;left: 75%;  color: var(--color-default); }
+        .g-neutral { top: 43%;  left: 45%;  color: #a6adc8; font-size: 14px; background: transparent; border: none; box-shadow: none; cursor: default;}
+
+        .shifter-knob {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #888 0%, #333 60%, #111 100%);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.7), 
+                        inset 0 2px 4px rgba(255,255,255,0.4),
+                        0 0 20px rgba(137, 180, 250, 0.4);
+            z-index: 4;
+            cursor: grab;
+            transition: top 0.4s cubic-bezier(0.25, 1, 0.5, 1), 
+                        left 0.4s cubic-bezier(0.25, 1, 0.5, 1), 
+                        box-shadow 0.3s;
+            transform: translate(-50%, -50%);
+            top: 50%;
+            left: 50%;
+        }
+
+        .shifter-knob::after {
+            content: '';
+            position: absolute;
+            top: 30%;
+            left: 30%;
+            width: 10px;
+            height: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            filter: blur(1px);
+        }
+
+        .shifter-knob:active {
+            cursor: grabbing;
+        }
+
+        .shifter-stick {
+            position: absolute;
+            width: 6px;
+            background: linear-gradient(to right, #444, #888, #222);
+            z-index: 2;
+            top: 50%;
+            left: 50%;
+            height: 0px;
+            transform-origin: top center;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+        }
+
+        .gear-display {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 15px;
+            color: var(--subtext-color);
+            background: #181825;
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            width: 100%;
+        }
+
+        .gear-display span {
+            color: var(--color-accent);
+            text-shadow: 0 0 10px rgba(245, 194, 231, 0.3);
+        }
+
+        .status-panel {
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 20px;
+            margin-top: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .switch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .switch-label-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .switch-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .switch-desc {
+            font-size: 12px;
+            color: var(--subtext-color);
+        }
+
+        /* Toggle Switch Custom Styling */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 55px;
+            height: 28px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #313244;
+            transition: .4s;
+            border-radius: 34px;
+            border: 1px solid var(--border-color);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #a6adc8;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
+
+        input:checked + .slider {
+            background-color: rgba(245, 194, 231, 0.15);
+            border-color: var(--color-accent);
+            box-shadow: 0 0 10px rgba(245, 194, 231, 0.3);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(27px);
+            background-color: var(--color-accent);
+            box-shadow: 0 0 8px var(--color-accent);
+        }
+
+        .indicator-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .status-card {
+            background: #181825;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-card-val {
+            font-size: 16px;
+            font-weight: 800;
+            margin-top: 5px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+            background-color: #a6adc8;
+        }
+
+        .dot-green {
+            background-color: var(--color-haiku);
+            box-shadow: 0 0 8px var(--color-haiku);
+        }
+
+        .dot-red {
+            background-color: var(--color-fable);
+            box-shadow: 0 0 8px var(--color-fable);
+            animation: pulse 1.5s infinite;
+        }
+
+        .right-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Speedometer Widget */
+        .speedometer-box {
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .gauge-container {
+            width: 130px;
+            height: 80px;
+            position: relative;
+        }
+
+        .gauge {
+            width: 100%;
+            height: 100%;
+        }
+
+        .gauge-needle {
+            width: 4px;
+            height: 55px;
+            background: linear-gradient(to top, var(--color-accent) 80%, transparent 100%);
+            position: absolute;
+            bottom: 10px;
+            left: calc(50% - 2px);
+            transform-origin: bottom center;
+            transform: rotate(-60deg);
+            transition: transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border-radius: 2px;
+            box-shadow: 0 0 8px var(--color-accent);
+        }
+
+        .gauge-center {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            position: absolute;
+            bottom: 4px;
+            left: calc(50% - 6px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .speedometer-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .speedometer-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .speedometer-desc {
+            font-size: 12px;
+            color: var(--subtext-color);
+            margin-top: 3px;
+        }
+
+        /* Mock Console Screen */
+        .terminal-wrapper {
+            flex-grow: 1;
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: inset 0 2px 15px rgba(0,0,0,0.8);
+        }
+
+        .terminal-header {
+            background: #181825;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .td-red    { background: #f38ba8; }
+        .td-yellow { background: #f9e2af; }
+        .td-green  { background: #a6e3a1; }
+
+        .terminal-title {
+            font-size: 11px;
+            font-family: 'Fira Code', monospace;
+            color: var(--subtext-color);
+            font-weight: 500;
+        }
+
+        .terminal-body {
+            flex-grow: 1;
+            padding: 15px;
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-y: auto;
+            color: #cdd6f4;
+            white-space: pre-wrap;
+            height: 300px;
+        }
+
+        .terminal-body::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .terminal-body::-webkit-scrollbar-track {
+            background: #11111b;
+        }
+
+        .terminal-body::-webkit-scrollbar-thumb {
+            background: #313244;
+            border-radius: 4px;
+        }
+
+        .terminal-line-cmd {
+            color: var(--color-haiku);
+        }
+
+        .terminal-line-err {
+            color: var(--color-fable);
+            font-weight: 600;
+        }
+
+        .terminal-line-warn {
+            color: var(--color-opus);
+            background: rgba(250, 179, 135, 0.1);
+            padding: 2px 0;
+            display: block;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; box-shadow: 0 0 15px var(--color-fable); }
+            100% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        
+        <!-- LEFT COLUMN: Gear Shifter and Controls -->
+        <div class="left-col">
+            <div>
+                <h1>⚙️ Claude Code Gearbox</h1>
+                <p style="font-size: 14px; color: var(--subtext-color); margin-bottom: 25px;">
+                    Focus the interactive stick shifter or toggle the Auto-Retry safety net below.
+                </p>
+            </div>
+
+            <div class="section-title">Manual Model Swapping (Stick Shift)</div>
+            
+            <div class="shifter-container">
+                <div class="shifter-gate" id="shifterGate">
+                    <!-- SVG gate channels -->
+                    <svg class="gate-lines" viewBox="0 0 100 100">
+                        <line x1="25" y1="50" x2="85" y2="50" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="25" y1="15" x2="25" y2="85" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="55" y1="15" x2="55" y2="85" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="85" y1="50" x2="85" y2="85" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+
+                    <!-- Gear stick -->
+                    <div class="shifter-stick" id="shifterStick"></div>
+
+                    <!-- Drag zones: invisible snap targets -->
+                    <div class="gear-label g-haiku"  data-model="haiku">1</div>
+                    <div class="gear-label g-sonnet"  data-model="sonnet">2</div>
+                    <div class="gear-label g-opus"    data-model="opus">3</div>
+                    <div class="gear-label g-fable"   data-model="fable">4</div>
+                    <div class="gear-label g-default" data-model="default">R</div>
+                    <div class="gear-label g-neutral">N</div>
+
+                    <!-- Draggable knob ball -->
+                    <div class="shifter-knob" id="shifterKnob"></div>
+                </div>
+
+                <div class="gear-display">Active Gear: <span id="activeGear">Neutral — grab the ball and drag!</span></div>
+            </div>
+
+
+            <!-- Status and Auto-Retry Panel -->
+            <div class="status-panel">
+                <div class="switch-row">
+                    <div class="switch-label-container">
+                        <span class="switch-title">🔄 Auto-Retry Net</span>
+                        <span class="switch-desc">Resume automatically on limits</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="retryToggle" onchange="toggleRetry(this.checked)">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="indicator-row">
+                    <div class="status-card">
+                        <span class="section-title" style="margin-bottom: 5px; font-size: 10px;">Connection</span>
+                        <div class="status-card-val" style="display: flex; align-items: center;">
+                            <span class="status-dot dot-green" id="connDot"></span>
+                            <span id="connStatus">Online</span>
+                        </div>
+                    </div>
+                    <div class="status-card">
+                        <span class="section-title" style="margin-bottom: 5px; font-size: 10px;">Safety Status</span>
+                        <div class="status-card-val" style="display: flex; align-items: center;" id="limitCard">
+                            <span class="status-dot" id="limitDot"></span>
+                            <span id="limitStatus">No Limits</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Visual Dashboard dials & Terminal Feed -->
+        <div class="right-col">
+            <!-- Speedometer Status Gauge -->
+            <div class="speedometer-box">
+                <div class="gauge-container">
+                    <svg class="gauge" viewBox="0 0 100 50">
+                        <!-- Background arc -->
+                        <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#252538" stroke-width="8" stroke-linecap="round"/>
+                        <!-- Green Zone (Safe) -->
+                        <path d="M 10 50 A 40 40 0 0 1 45 14" fill="none" stroke="var(--color-haiku)" stroke-width="8" opacity="0.3" stroke-linecap="round"/>
+                        <!-- Yellow Zone (Resume Pending) -->
+                        <path d="M 45 14 A 40 40 0 0 1 65 18" fill="none" stroke="var(--color-opus)" stroke-width="8" opacity="0.3" stroke-linecap="round"/>
+                        <!-- Red Zone (Rate Limited) -->
+                        <path d="M 65 18 A 40 40 0 0 1 90 50" fill="none" stroke="var(--color-fable)" stroke-width="8" opacity="0.3" stroke-linecap="round"/>
+                    </svg>
+                    <div class="gauge-needle" id="gaugeNeedle"></div>
+                    <div class="gauge-center"></div>
+                </div>
+                
+                <div class="speedometer-info">
+                    <div class="speedometer-title" id="speedTitle">Speedometer: NORMAL</div>
+                    <div class="speedometer-desc" id="speedDesc">Claude operating at standard speed.</div>
+                </div>
+            </div>
+
+            <!-- Terminal Screen Buffer Feed -->
+            <div class="terminal-wrapper">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <div class="terminal-dot td-red"></div>
+                        <div class="terminal-dot td-yellow"></div>
+                        <div class="terminal-dot td-green"></div>
+                    </div>
+                    <div class="terminal-title">Active Buffer Stream [Claude-Gearbox]</div>
+                    <div style="width: 40px;"></div>
+                </div>
+                <div class="terminal-body" id="terminalFeed">Waiting for console stream buffer. Verify ./claude-retry.ps1 is running...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const knob = document.getElementById('shifterKnob');
+        const stick = document.getElementById('shifterStick');
+        const activeGearSpan = document.getElementById('activeGear');
+        const retryToggle = document.getElementById('retryToggle');
+        const connDot = document.getElementById('connDot');
+        const connStatus = document.getElementById('connStatus');
+        const limitDot = document.getElementById('limitDot');
+        const limitStatus = document.getElementById('limitStatus');
+        const needle = document.getElementById('gaugeNeedle');
+        const speedTitle = document.getElementById('speedTitle');
+        const speedDesc = document.getElementById('speedDesc');
+        const terminalFeed = document.getElementById('terminalFeed');
+
+        // ─── GEAR COORDINATES (% of gate size) ───────────────────────────
+        const gearCoordinates = {
+            'neutral': { x: 50, y: 50, label: 'Neutral — grab the ball and drag!' },
+            'haiku':   { x: 25, y: 15, label: '1st · Haiku 4.5' },
+            'sonnet':  { x: 25, y: 85, label: '2nd · Sonnet 3.5' },
+            'opus':    { x: 55, y: 15, label: '3rd · Opus 4.0' },
+            'fable':   { x: 55, y: 85, label: '4th · Sonnet 4.5' },
+            'default': { x: 85, y: 85, label: 'R · Default Model' }
+        };
+
+        let currentGear = 'neutral';
+        let isDragging = false;
+
+        // ─── SET KNOB POSITION ────────────────────────────────────────────
+        function setKnobPosition(xPct, yPct, animate = true) {
+            knob.style.transition = animate
+                ? 'top 0.35s cubic-bezier(0.25,1,0.5,1), left 0.35s cubic-bezier(0.25,1,0.5,1)'
+                : 'none';
+            knob.style.left = xPct + '%';
+            knob.style.top  = yPct + '%';
+
+            const dx = xPct - 50, dy = yPct - 50;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI - 90;
+            stick.style.height = dist + '%';
+            stick.style.transform = `rotate(${angle}deg)`;
+        }
+
+        // ─── SNAP TO GEAR ─────────────────────────────────────────────────
+        function snapToGear(model) {
+            const g = gearCoordinates[model];
+            currentGear = model;
+            setKnobPosition(g.x, g.y, true);
+            activeGearSpan.innerText = g.label;
+
+            document.querySelectorAll('.gear-label').forEach(el => el.classList.remove('active'));
+            const lbl = document.querySelector(`.g-${model}`);
+            if (lbl) lbl.classList.add('active');
+
+            if (model !== 'neutral') {
+                fetch('/shift?model=' + model, { method: 'POST' }).catch(console.error);
+            }
+        }
+
+        // ─── DRAG LOGIC ───────────────────────────────────────────────────
+        const gate = document.getElementById('shifterGate');
+
+        knob.addEventListener('mousedown', e => {
+            e.preventDefault();
+            isDragging = true;
+            knob.style.transition = 'none';
+            knob.style.cursor = 'grabbing';
+            knob.style.boxShadow = '0 0 30px rgba(245,194,231,0.8), 0 6px 15px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.4)';
+        });
+
+        document.addEventListener('mousemove', e => {
+            if (!isDragging) return;
+            const rect = gate.getBoundingClientRect();
+            let xPct = ((e.clientX - rect.left) / rect.width)  * 100;
+            let yPct = ((e.clientY - rect.top)  / rect.height) * 100;
+            xPct = Math.max(5, Math.min(95, xPct));
+            yPct = Math.max(5, Math.min(95, yPct));
+
+            // Move knob instantly (no transition) while dragging
+            knob.style.left = xPct + '%';
+            knob.style.top  = yPct + '%';
+
+            // Update stick line live
+            const dx = xPct - 50, dy = yPct - 50;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI - 90;
+            stick.style.transition = 'none';
+            stick.style.height = dist + '%';
+            stick.style.transform = `rotate(${angle}deg)`;
+
+            // Highlight nearest gear as hover preview
+            document.querySelectorAll('.gear-label').forEach(el => el.classList.remove('active'));
+            const nearest = findNearestGear(xPct, yPct);
+            if (nearest.dist < 18) {
+                const lbl = document.querySelector(`.g-${nearest.model}`);
+                if (lbl) lbl.classList.add('active');
+            }
+        });
+
+        document.addEventListener('mouseup', e => {
+            if (!isDragging) return;
+            isDragging = false;
+            knob.style.cursor = 'grab';
+            knob.style.boxShadow = '';
+
+            const rect = gate.getBoundingClientRect();
+            let xPct = ((e.clientX - rect.left) / rect.width)  * 100;
+            let yPct = ((e.clientY - rect.top)  / rect.height) * 100;
+
+            // Find nearest gear — snap if within 18% radius, else return neutral
+            const nearest = findNearestGear(xPct, yPct);
+            if (nearest.dist < 18) {
+                snapToGear(nearest.model);
+            } else {
+                snapToGear('neutral');
+            }
+        });
+
+        // Touch support
+        knob.addEventListener('touchstart', e => { e.preventDefault(); isDragging = true; knob.style.transition = 'none'; }, { passive: false });
+        document.addEventListener('touchmove', e => {
+            if (!isDragging) return;
+            e.preventDefault();
+            const t = e.touches[0];
+            const rect = gate.getBoundingClientRect();
+            let xPct = ((t.clientX - rect.left) / rect.width)  * 100;
+            let yPct = ((t.clientY - rect.top)  / rect.height) * 100;
+            xPct = Math.max(5, Math.min(95, xPct));
+            yPct = Math.max(5, Math.min(95, yPct));
+            knob.style.left = xPct + '%';
+            knob.style.top  = yPct + '%';
+            const dx = xPct-50, dy = yPct-50;
+            stick.style.height = Math.sqrt(dx*dx+dy*dy) + '%';
+            stick.style.transform = `rotate(${Math.atan2(dy,dx)*180/Math.PI - 90}deg)`;
+        }, { passive: false });
+        document.addEventListener('touchend', e => {
+            if (!isDragging) return;
+            isDragging = false;
+            const t = e.changedTouches[0];
+            const rect = gate.getBoundingClientRect();
+            const xPct = ((t.clientX - rect.left) / rect.width) * 100;
+            const yPct = ((t.clientY - rect.top)  / rect.height) * 100;
+            const nearest = findNearestGear(xPct, yPct);
+            snapToGear(nearest.dist < 18 ? nearest.model : 'neutral');
+        });
+
+        function findNearestGear(xPct, yPct) {
+            let best = { model: 'neutral', dist: Infinity };
+            for (const [model, g] of Object.entries(gearCoordinates)) {
+                if (model === 'neutral') continue;
+                const d = Math.sqrt((xPct - g.x)**2 + (yPct - g.y)**2);
+                if (d < best.dist) best = { model, dist: d };
+            }
+            return best;
+        }
+
+        // ─── AUTO-RETRY TOGGLE ────────────────────────────────────────────
+        function toggleRetry(checked) {
+            fetch('/retry?active=' + checked, { method: 'POST' }).catch(console.error);
+        }
+
+
+        // Parse and style terminal buffer lines
+        function formatTerminal(text) {
+            if (!text.trim()) return 'Console buffer is currently empty.';
+            
+            const lines = text.split('\n');
+            const formatted = lines.map(line => {
+                let cleanLine = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                
+                // Highlight commands typed
+                if (cleanLine.includes('?/model') || cleanLine.includes('&gt; /model') || cleanLine.startsWith('&gt;')) {
+                    return `<span class="terminal-line-cmd">${cleanLine}</span>`;
+                }
+                
+                // Highlight rate limit notices
+                if (/limit\s+reached|rate\s+limit|resets/i.test(cleanLine)) {
+                    return `<span class="terminal-line-warn">⚠️ ${cleanLine}</span>`;
+                }
+
+                if (/error/i.test(cleanLine)) {
+                    return `<span class="terminal-line-err">${cleanLine}</span>`;
+                }
+
+                return cleanLine;
+            });
+            
+            return formatted.join('\n');
+        }
+
+        // Establish real-time updates via Server-Sent Events (SSE)
+        function initSSE() {
+            const eventSource = new EventSource('/terminal-stream');
+
+            eventSource.onopen = () => {
+                connDot.className = 'status-dot dot-green';
+                connStatus.innerText = 'Online';
+            };
+
+            eventSource.onerror = () => {
+                connDot.className = 'status-dot';
+                connStatus.innerText = 'Offline';
+                limitDot.className = 'status-dot';
+                limitStatus.innerText = 'No Link';
+                needle.style.transform = 'rotate(-60deg)';
+                speedTitle.innerText = 'Speedometer: OFFLINE';
+                speedDesc.innerText = 'Lost connection to backend server.';
+            };
+
+            eventSource.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                // Handle live terminal feed updates
+                if (data.type === 'terminal') {
+                    terminalFeed.innerHTML = formatTerminal(data.text);
+                    // Autoscroll to bottom
+                    terminalFeed.scrollTop = terminalFeed.scrollHeight;
+                }
+                
+                // Handle live status/rate limit updates
+                if (data.type === 'status') {
+                    // Update active model knobs/gears if changed from external source
+                    if (data.currentModel) {
+                        const modelLower = data.currentModel.toLowerCase();
+                        if (gearCoordinates[modelLower]) {
+                            const coords = gearCoordinates[modelLower];
+                            setKnobPosition(coords.x, coords.y);
+                            activeGearSpan.innerText = coords.label;
+                            
+                            document.querySelectorAll('.gear-label').forEach(label => label.classList.remove('active'));
+                            const activeLabel = document.querySelector(`.g-${modelLower}`);
+                            if (activeLabel) activeLabel.classList.add('active');
+                        }
+                    }
+
+                    retryToggle.checked = data.retryActive;
+                    
+                    if (data.rateLimited) {
+                        limitDot.className = 'status-dot dot-red';
+                        limitStatus.innerText = `BLOCKED (${data.secondsRemaining}s)`;
+                        
+                        // Move needle to red zone (150 degrees)
+                        needle.style.transform = 'rotate(60deg)';
+                        speedTitle.innerText = 'Speedometer: BLOCKED';
+                        speedTitle.style.color = 'var(--color-fable)';
+                        speedDesc.innerText = `Claude Code hit rate limit. Auto-resume in ${data.secondsRemaining}s...`;
+                        speedDesc.style.color = 'var(--color-fable)';
+                    } else {
+                        limitDot.className = 'status-dot dot-green';
+                        limitStatus.innerText = 'Safe';
+                        
+                        // Move needle back to normal zone (-60 degrees)
+                        needle.style.transform = 'rotate(-60deg)';
+                        speedTitle.innerText = 'Speedometer: ACTIVE';
+                        speedTitle.style.color = '#ffffff';
+                        speedDesc.innerText = 'Claude operating normally.';
+                        speedDesc.style.color = 'var(--subtext-color)';
+                    }
+                }
+            };
+        }
+
+        // Initialize connection
+        initSSE();
+    </script>
+</body>
+</html>

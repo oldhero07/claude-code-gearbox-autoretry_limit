@@ -1,0 +1,15 @@
+# Node modules
+node_modules/
+
+# Local session buffers
+.console-buffer.txt
+.console-buffer.tmp
+.sendkeys.tmp.ps1
+
+# Logs
+*.log
+test-timer*
+
+# OS junk files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Claude Code Gearbox</title>
+    <style>
+        :root {
+            --bg-color: #0f0f16;
+            --panel-color: #181825;
+            --border-color: #2b2b3a;
+            --text-color: #cdd6f4;
+            --subtext-color: #7f849c;
+            
+            --color-haiku: #a6e3a1;   /* 1st - Green */
+            --color-sonnet: #89b4fa;  /* 2nd - Blue */
+            --color-opus: #fab387;    /* 3rd - Orange */
+            --color-fable: #f38ba8;   /* 4th - Red */
+            --color-default: #cba6f7; /* R - Purple */
+            --color-accent: #f5c2e7;  /* Pink */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at center, #1b1b2f 0%, var(--bg-color) 100%);
+            color: var(--text-color);
+            width: 360px;
+            height: 480px;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #cdd6f4 30%, #f5c2e7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: rgba(166, 227, 161, 0.15);
+            color: var(--color-haiku);
+            border: 1px solid var(--color-haiku);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-badge.offline {
+            background: rgba(243, 139, 168, 0.15);
+            color: var(--color-fable);
+            border-color: var(--color-fable);
+        }
+
+        .shifter-card {
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .shifter-gate {
+            position: relative;
+            width: 220px;
+            height: 220px;
+        }
+
+        .gate-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.5;
+        }
+
+        .gear-label {
+            position: absolute;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--subtext-color);
+            cursor: pointer;
+            z-index: 3;
+            transition: all 0.3s;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transform: translate(-50%, -50%);
+        }
+
+        .gear-label:hover {
+            color: #ffffff;
+            box-shadow: 0 0 8px var(--color-accent);
+        }
+
+        .gear-label.active {
+            border-color: currentColor;
+            box-shadow: 0 0 12px currentColor;
+            color: #ffffff;
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* 220px boundary positions */
+        .g-haiku   { top: 15%;  left: 20%;  color: var(--color-haiku); }
+        .g-sonnet  { top: 85%;  left: 20%;  color: var(--color-sonnet); }
+        .g-opus    { top: 15%;  left: 50%;  color: var(--color-opus); }
+        .g-fable   { top: 85%;  left: 50%;  color: var(--color-fable); }
+        .g-default { top: 85%;  left: 80%;  color: var(--color-default); }
+        .g-neutral { top: 50%;  left: 50%;  color: #a6adc8; font-size: 12px; background: transparent; border: none; box-shadow: none; cursor: default;}
+
+        .shifter-knob {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #888 0%, #333 60%, #111 100%);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7), 
+                        inset 0 1.5px 3px rgba(255,255,255,0.4);
+            z-index: 4;
+            transition: top 0.4s cubic-bezier(0.25, 1, 0.5, 1), 
+                        left 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            transform: translate(-50%, -50%);
+            top: 50%;
+            left: 50%;
+        }
+
+        .shifter-stick {
+            position: absolute;
+            width: 4px;
+            background: linear-gradient(to right, #444, #888, #222);
+            z-index: 2;
+            top: 50%;
+            left: 50%;
+            height: 0px;
+            transform-origin: top center;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+        }
+
+        .gear-display {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-top: 12px;
+            color: var(--subtext-color);
+            background: #181825;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            width: 100%;
+            text-align: center;
+        }
+
+        .gear-display span {
+            color: var(--color-accent);
+            text-shadow: 0 0 6px rgba(245, 194, 231, 0.3);
+        }
+
+        .controls-panel {
+            background: #11111b;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 15px;
+        }
+
+        .switch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .switch-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .switch-desc {
+            font-size: 11px;
+            color: var(--subtext-color);
+            margin-top: 2px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #313244;
+            transition: .4s;
+            border-radius: 34px;
+            border: 1px solid var(--border-color);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #a6adc8;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: rgba(245, 194, 231, 0.15);
+            border-color: var(--color-accent);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+            background-color: var(--color-accent);
+            box-shadow: 0 0 6px var(--color-accent);
+        }
+
+        .footer {
+            font-size: 10px;
+            color: var(--subtext-color);
+            text-align: center;
+            padding-top: 5px;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚙️ CC Gearbox</h1>
+        <div class="status-badge offline" id="statusBadge">Offline</div>
+    </div>
+
+    <!-- Stick Shifter Card -->
+    <div class="shifter-card">
+        <div class="shifter-gate" id="shifterGate">
+            <svg class="gate-lines" viewBox="0 0 100 100">
+                <!-- Horizontal path -->
+                <line x1="20" y1="50" x2="80" y2="50" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                <!-- Verticals -->
+                <line x1="20" y1="15" x2="20" y2="85" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                <line x1="50" y1="15" x2="50" y2="85" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+                <line x1="80" y1="50" x2="80" y2="85" stroke="#313244" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="shifter-stick" id="shifterStick"></div>
+            <div class="shifter-knob" id="shifterKnob"></div>
+
+            <div class="gear-label g-haiku" data-model="haiku">1</div>
+            <div class="gear-label g-sonnet" data-model="sonnet">2</div>
+            <div class="gear-label g-opus" data-model="opus">3</div>
+            <div class="gear-label g-fable" data-model="fable">4</div>
+            <div class="gear-label g-default" data-model="default">R</div>
+            <div class="gear-label g-neutral">N</div>
+        </div>
+        <div class="gear-display">Active Gear: <span id="activeGear">Neutral (Default)</span></div>
+    </div>
+
+    <!-- Settings Toggle Card -->
+    <div class="controls-panel">
+        <div class="switch-row">
+            <div>
+                <span class="switch-title">🔄 Auto-Retry Net</span>
+                <div class="switch-desc" id="safetyStatus">Active (Monitoring limits)</div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="retryToggle">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="footer">
+        Windows Native Terminal Bridge • Port 8899
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

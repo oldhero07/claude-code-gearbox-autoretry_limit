@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Claude Code Gearbox",
+  "version": "1.0",
+  "description": "Shift models and toggle auto-retry for your active Claude Code session.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "permissions": [],
+  "host_permissions": [
+    "http://localhost:8899/*"
+  ]
+}

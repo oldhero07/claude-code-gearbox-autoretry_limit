@@ -1,0 +1,21 @@
+{
+  "name": "claude-code-gearbox",
+  "version": "1.0.0",
+  "description": "Windows-native controller and Chrome Extension for Claude Code rate-limit auto-retry and model gear-shifting.",
+  "main": "cc-dashboard.js",
+  "scripts": {
+    "start": "powershell -ExecutionPolicy Bypass -File ./claude-retry.ps1"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "anthropic",
+    "auto-retry",
+    "windows",
+    "powershell",
+    "chrome-extension"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}
