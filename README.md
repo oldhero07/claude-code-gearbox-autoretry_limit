@@ -21,6 +21,22 @@ This project is built **specifically for Windows PowerShell** users:
 
 ---
 
+## ⚠️ Current Scope — Read This First
+
+> **This tool currently works ONLY with Claude Code CLI running in a Windows PowerShell/Windows Terminal window.**
+
+| Interface | Supported? | Notes |
+|-----------|-----------|-------|
+| Claude Code CLI (terminal) | ✅ Yes | Launch via `npm start` |
+| claude.ai (browser tab) | ❌ No | Planned — see [ROADMAP.md](ROADMAP.md) |
+| VS Code (Cline / Continue / Claude Dev) | ❌ No | Planned — see [ROADMAP.md](ROADMAP.md) |
+| Cursor / Windsurf / Zed | ❌ No | Under investigation |
+| Claude Code CLI on macOS / Linux | ❌ No | Needs tmux bridge — PRs welcome |
+
+Want to help expand support? See [ROADMAP.md](ROADMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
 ## 📐 Architecture
 
 ```
